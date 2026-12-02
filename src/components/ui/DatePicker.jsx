@@ -4,7 +4,29 @@ import { format } from 'date-fns'
 import { enGB } from 'date-fns/locale'
 import 'react-day-picker/style.css'
 
-function DatePicker({ selected, onSelect, highlightedDates = [], align = 'left' }) {
+// Shared by both modes: the DayPicker plus the highlighted-days modifier.
+function Calendar({ selected, onSelect, highlightedDates }) {
+  const highlightedSet = new Set(highlightedDates)
+
+  function isHighlighted(day) {
+    return highlightedSet.has(format(day, 'yyyy-MM-dd'))
+  }
+
+  return (
+    <DayPicker
+      mode="single"
+      selected={selected}
+      onSelect={onSelect}
+      locale={enGB}
+      modifiers={{ highlighted: isHighlighted }}
+      modifiersClassNames={{
+        highlighted: 'bg-blue-100 text-blue-700 rounded-full',
+      }}
+    />
+  )
+}
+
+function PopoverDatePicker({ selected, onSelect, highlightedDates, align }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
 
@@ -17,12 +39,6 @@ function DatePicker({ selected, onSelect, highlightedDates = [], align = 'left' 
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
-  const highlightedSet = new Set(highlightedDates)
-
-  function isHighlighted(day) {
-    return highlightedSet.has(format(day, 'yyyy-MM-dd'))
-  }
 
   function handleSelect(day) {
     if (day) {
@@ -47,18 +63,47 @@ function DatePicker({ selected, onSelect, highlightedDates = [], align = 'left' 
         <div
           className={`absolute ${popupPositionClass} z-20 mt-2 rounded-lg border border-gray-200 bg-white p-2 shadow-lg`}
         >
-          <DayPicker
-            mode="single"
+          <Calendar
             selected={selected}
             onSelect={handleSelect}
-            locale={enGB}
-            modifiers={{ highlighted: isHighlighted }}
-            modifiersClassNames={{
-              highlighted: 'bg-blue-100 text-blue-700 rounded-full',
-            }}
+            highlightedDates={highlightedDates}
           />
         </div>
       )}
+    </div>
+  )
+}
+
+function DatePicker({
+  selected,
+  onSelect,
+  highlightedDates = [],
+  align = 'left',
+  inline = false,
+}) {
+  if (!inline) {
+    return (
+      <PopoverDatePicker
+        selected={selected}
+        onSelect={onSelect}
+        highlightedDates={highlightedDates}
+        align={align}
+      />
+    )
+  }
+
+  function handleInlineSelect(day) {
+    // Clicking the selected day again yields undefined; keep the current date.
+    if (day) onSelect(day)
+  }
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow">
+      <Calendar
+        selected={selected}
+        onSelect={handleInlineSelect}
+        highlightedDates={highlightedDates}
+      />
     </div>
   )
 }
